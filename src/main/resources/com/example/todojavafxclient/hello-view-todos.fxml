@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="10" style="-fx-padding: 20;"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.example.todojavafxclient.controllers.TodoController">
+
+    <Label text="Todo App" style="-fx-font-size: 20; -fx-font-weight: bold;"/>
+
+    <HBox spacing="10">
+        <TextField fx:id="usernameField" promptText="Username"/>
+        <PasswordField fx:id="passwordField" promptText="Password"/>
+        <Button text="Login" onAction="#handleLogin"/>
+    </HBox>
+
+    <Label fx:id="statusLabel" text="" style="-fx-text-fill: green;"/>
+
+    <HBox spacing="10">
+        <TextField fx:id="taskField" promptText="Task" HBox.hgrow="ALWAYS"/>
+        <Button text="Create" onAction="#handleCreate"/>
+        <Button fx:id="btnUpdate" text="Update" onAction="#handleUpdate"/>
+        <Button fx:id="btnDelete" text="Delete" onAction="#handleDelete"/>
+    </HBox>
+
+    <TableView fx:id="todoTable" prefHeight="400" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="idColumn" text="ID" prefWidth="60"/>
+            <TableColumn fx:id="taskColumn" text="Task" prefWidth="300"/>
+            <TableColumn fx:id="authorColumn" text="Author" prefWidth="200"/>
+        </columns>
+    </TableView>
+
+    <Button text="Refresh" onAction="#handleRefresh"/>
+
+</VBox>

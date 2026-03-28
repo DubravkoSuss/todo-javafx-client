@@ -2,6 +2,7 @@ package com.example.todojavafxclient.services;
 
 import com.example.todojavafxclient.models.Todo;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.todojavafxclient.models.Category;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -80,6 +81,10 @@ public class ApiService {
             throw new RuntimeException("Create todo failed: " + response.statusCode() + " " + response.body());
         }
 
+        if (response.body() == null || response.body().trim().equals("")) {
+            return null;
+        }
+
         return mapper.readValue(response.body(), Todo.class);
     }
 
@@ -99,10 +104,15 @@ public class ApiService {
             throw new RuntimeException("Update todo failed: " + response.statusCode() + " " + response.body());
         }
 
+        if (response.body() == null || response.body().trim().equals("")) {
+            return null;
+        }
+
         return mapper.readValue(response.body(), Todo.class);
     }
 
-    public void deleteTodo(long id) throws Exception {
+
+        public void deleteTodo(long id) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(BASE_URL + "/todos/" + id))
                 .header("Authorization", "Bearer " + token)
@@ -114,5 +124,60 @@ public class ApiService {
         if (response.statusCode() >= 400) {
             throw new RuntimeException("Delete todo failed: " + response.statusCode() + " " + response.body());
         }
+    }
+
+    public List<Category> getAllCategories() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/categories"))
+                .GET()
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() >= 400) {
+            throw new RuntimeException("Load categories failed: " + response.statusCode() + " " + response.body());
+        }
+        Category[] categoryArray = mapper.readValue(response.body(), Category[].class);
+        List<Category> categoryList = new java.util.ArrayList<Category>();
+        for (int i = 0; i < categoryArray.length; i++) {
+            categoryList.add(categoryArray[i]);
+        }
+        return categoryList;
+    }
+
+    public void createCategory(String name, String description) throws Exception {
+        String safeName = name.replace("\\", "\\\\").replace("\"", "\\\"");
+        String safeDesc = description.replace("\\", "\\\\").replace("\"", "\\\"");
+        String body = "{\"name\":\"" + safeName + "\",\"description\":\"" + safeDesc + "\"}";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/categories"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() >= 400) {
+            throw new RuntimeException("Create category failed: " + response.statusCode() + " " + response.body());
+        }
+    }
+
+    public void updateCategory(Long id, String name, String description) throws Exception {
+        String safeName = name.replace("\\", "\\\\").replace("\"", "\\\"");
+        String safeDesc = description.replace("\\", "\\\\").replace("\"", "\\\"");
+        String body = "{\"name\":\"" + safeName + "\",\"description\":\"" + safeDesc + "\"}";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/categories/" + id))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() >= 400) {
+            throw new RuntimeException("Update category failed: " + response.statusCode() + " " + response.body());
+        }
+    }
+
+    public void deleteCategory(Long id) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/categories/" + id))
+                .DELETE()
+                .build();
+        client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }

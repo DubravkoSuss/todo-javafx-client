@@ -3,6 +3,7 @@ module com.example.todojavafxclient {
     requires javafx.fxml;
     requires com.fasterxml.jackson.databind;
     requires java.net.http;
+    requires jdk.jfr;
 
     opens com.example.todojavafxclient to javafx.fxml;
     opens com.example.todojavafxclient.controllers to javafx.fxml;

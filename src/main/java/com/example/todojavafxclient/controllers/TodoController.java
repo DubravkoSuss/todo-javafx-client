@@ -1,15 +1,18 @@
-package com.example.todojavafxclient.controllers;
-import com.example.todojavafxclient.models.Todo;
 
+package com.example.todojavafxclient.controllers;
+
+import com.example.todojavafxclient.models.Todo;
 import com.example.todojavafxclient.services.ApiService;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 
 import java.util.List;
+import java.util.Optional;
 
 public class TodoController {
 
@@ -21,8 +24,11 @@ public class TodoController {
     @FXML private TableColumn<Todo, Long> idColumn;
     @FXML private TableColumn<Todo, String> taskColumn;
     @FXML private TableColumn<Todo, String> authorColumn;
+    @FXML private Button btnDelete;
+    @FXML private Button btnUpdate;
 
     private final ApiService apiService = new ApiService();
+    private final ObservableList<Todo> todoList = FXCollections.observableArrayList();
 
     @FXML
     public void initialize() {
@@ -30,11 +36,24 @@ public class TodoController {
         taskColumn.setCellValueFactory(new PropertyValueFactory<Todo, String>("task"));
         authorColumn.setCellValueFactory(new PropertyValueFactory<Todo, String>("authorUsername"));
 
+        todoTable.setItems(todoList);
+
+        btnDelete.setDisable(true);
+        btnUpdate.setDisable(true);
+
         todoTable.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<Todo>() {
             @Override
             public void changed(ObservableValue<? extends Todo> observableValue, Todo oldTodo, Todo newTodo) {
                 if (newTodo != null) {
-                    taskField.setText(newTodo.getTask());
+                    if(taskField.getText().trim().isEmpty() ||
+                            (oldTodo != null && taskField.getText().trim().equals(oldTodo.getTask()))) {
+                        taskField.setText(newTodo.getTask());
+                    }
+                    btnDelete.setDisable(false);
+                    btnUpdate.setDisable(false);
+                } else {
+                    btnDelete.setDisable(true);
+                    btnUpdate.setDisable(true);
                 }
             }
         });
@@ -67,9 +86,9 @@ public class TodoController {
     private void loadTodos() {
         try {
             List<Todo> todos = apiService.getAllTodos();
-            todoTable.setItems(FXCollections.observableArrayList(todos));
+            todoList.setAll(todos);
             statusLabel.setStyle("-fx-text-fill: green;");
-            statusLabel.setText("Loaded " + todos.size() + " todos.");
+            statusLabel.setText("Updated " + todos.size() + " todos.");
         } catch (Exception e) {
             statusLabel.setStyle("-fx-text-fill: red;");
             statusLabel.setText("Error loading todos: " + e.getMessage());
@@ -120,6 +139,8 @@ public class TodoController {
             apiService.updateTodo(selected.getId(), task.trim());
             statusLabel.setStyle("-fx-text-fill: green;");
             statusLabel.setText("Todo updated.");
+            taskField.clear();
+            todoTable.getSelectionModel().clearSelection();
             loadTodos();
         } catch (Exception e) {
             statusLabel.setStyle("-fx-text-fill: red;");
@@ -138,15 +159,25 @@ public class TodoController {
             statusLabel.setText("Select a todo to delete.");
             return;
         }
-        try {
-            apiService.deleteTodo(selected.getId());
-            statusLabel.setStyle("-fx-text-fill: green;");
-            statusLabel.setText("Todo deleted.");
-            taskField.clear();
-            loadTodos();
-        } catch (Exception e) {
-            statusLabel.setStyle("-fx-text-fill: red;");
-            statusLabel.setText("Error deleting todo: " + e.getMessage());
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Confirm Deletion");
+        confirm.setHeaderText("Are you sure you want to delete this record?");
+        confirm.setContentText("Todo: \"" + selected.getTask() + "\"");
+
+        Optional<ButtonType> result = confirm.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            try {
+                apiService.deleteTodo(selected.getId());
+                todoList.remove(selected);
+                statusLabel.setStyle("-fx-text-fill: red;");
+                statusLabel.setText("Record deleted successfully.");
+                taskField.clear();
+                todoTable.getSelectionModel().clearSelection();
+            } catch (Exception e) {
+                statusLabel.setStyle("-fx-text-fill: red;");
+                statusLabel.setText("Error deleting todo: " + e.getMessage());
+            }
         }
     }
 
